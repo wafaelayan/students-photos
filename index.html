@@ -280,16 +280,13 @@
         <button class="btn btn-outline" style="border-color:#0D2C54; color:#0D2C54;" onclick="affOpenTransfer()">🔀 نقل المحددات إلى شعبة أخرى</button>
         <button class="btn btn-outline" style="border-color:#B8001F; color:#B8001F;" onclick="affCleanup()">🧹 حذف الصور نهائياً</button>
         
-        <button class="btn btn-primary" onclick="affAddStudent()">➕ إضافة طالبة</button>
-        <button class="btn btn-outline" onclick="affOpenPaste()">📋 لصق أسماء</button>
-        <button class="btn btn-outline" id="affSortBtn" onclick="affSortAlpha()">↕️ ترتيب أبجدي</button>
         <button class="btn btn-outline" style="border-color:#B8001F; color:#B8001F;" onclick="affUndoAll(false)">↩️ تراجع عن آخر تعديل للشعبة</button>
         <button class="btn btn-outline" style="border-color:#B8001F; color:#B8001F;" onclick="affUndoAll(true)">⏪ استرجاع الصور الأصلية</button>
       </div>
       <div id="affBasket" class="pledge-banner" style="display:none; background:#EAF2FB; border-color:#9DB9DE; color:#0D2C54;"></div>
       <div class="table-wrap">
         <table style="min-width:520px;">
-          <thead><tr><th style="width:44px;"><input type="checkbox" id="affSelAll" onchange="affToggleAll(this.checked)" title="تحديد الكل" style="width:18px; height:18px;"></th><th style="width:36px;">م</th><th style="min-width:200px;">اسم الطالبة</th><th style="width:80px;">الصورة</th><th style="width:330px;">إجراء</th></tr></thead>
+          <thead><tr><th style="width:44px;"><input type="checkbox" id="affSelAll" onchange="affToggleAll(this.checked)" title="تحديد الكل" style="width:18px; height:18px;"></th><th style="width:36px;">م</th><th style="min-width:200px;">اسم الطالبة</th><th style="width:80px;">الصورة</th><th style="width:260px;">إجراء</th></tr></thead>
           <tbody id="affairsList"></tbody>
         </table>
       </div>
@@ -622,7 +619,7 @@ function renderAffairs(){
     list.innerHTML = '<tr><td colspan="5" style="padding:18px; color:#777;">⏳ جارٍ تحميل أسماء الطالبات من السحابة... تأكدي من الاتصال بالإنترنت.</td></tr>'; sum.textContent = ''; return;
   }
   if(live.students.length === 0){
-    list.innerHTML = '<tr><td colspan="5" style="padding:18px; color:#777;">لم تُسجَّل أسماء طالبات هذه الشعبة بعد. استخدمي «📋 لصق أسماء» أو «➕ إضافة طالبة».</td></tr>'; sum.textContent = ''; return;
+    list.innerHTML = '<tr><td colspan="5" style="padding:18px; color:#777;">لم تُسجَّل أسماء طالبات هذه الشعبة بعد. تُدخلها المعلمة من «إدارة أسماء الطالبات».</td></tr>'; sum.textContent = ''; return;
   }
   if(!live.sel) live.sel = new Set(visibleIdxs());
   let n = 0, withPhoto = 0, html = '';
@@ -633,15 +630,14 @@ function renderAffairs(){
     html += `<tr>
       <td><input type="checkbox" style="width:18px; height:18px;" ${live.sel.has(idx) ? 'checked' : ''} onchange="affToggle(${idx}, this.checked)"></td>
       <td>${n}</td>
-      <td class="name-cell" style="font-size:14px; font-weight:700;">${AFF_ADD_ONLY ? escHtml(name) : `<input value="${escHtml(name)}" style="border:1px solid var(--line); background:#fff;" onchange="affRename(${idx}, this)">`}</td>
+      <td class="name-cell" style="font-size:14px; font-weight:700;">${escHtml(name)}</td>
       <td>${ph ? `<img class="aff-thumb" src="${ph}" alt="" style="margin:0 auto; display:block;">` : '<div class="aff-thumb empty" style="margin:0 auto;">بلا صورة</div>'}</td>
       <td>
         <input type="file" accept="image/*" id="affFile_${idx}" style="display:none;" onchange="affUploadPhoto(event, ${idx})">
         ${ph ? '' : `<button class="btn btn-outline" onclick="document.getElementById('affFile_${idx}').click()">📁 رفع صورة</button>`}
         ${ph ? `<button class="btn btn-outline" onclick="affRecrop(${idx})">✂️ تعديل</button>` : ''}
         ${live.bk && live.bk[idx] ? `<button class="btn btn-outline" style="color:#0D2C54; border-color:#0D2C54;" onclick="affUndo(${idx})">${ph ? '↩️ تراجع' : '↩️ استرجاع'}</button>` : ''}
-        ${ph ? `<button class="btn btn-outline" style="color:var(--red); border-color:var(--red);" onclick="affRemovePhoto(${idx})">🗑️ صورة</button>` : ''}
-        ${AFF_ADD_ONLY ? '' : `<span style="white-space:nowrap;"><button class="btn btn-outline" title="أعلى" onclick="affMove(${idx},-1)">▲</button><button class="btn btn-outline" title="أسفل" onclick="affMove(${idx},1)">▼</button><button class="btn btn-danger" title="حذف الطالبة" onclick="affDeleteStudent(${idx})">❌ حذف</button></span>`}
+        ${ph ? `<button class="btn btn-outline" style="color:var(--red); border-color:var(--red);" onclick="affRemovePhoto(${idx})">🗑️</button>` : ''}
       </td></tr>`;
   });
   list.innerHTML = html;
@@ -862,97 +858,6 @@ async function affDoTransfer(idxs, names, toG, toSec){
   alert(`تم نقل ${moved.length} طالبة مع صورهن ✓` + (auxOk ? '' : '\n\nملاحظة: تعذّر نقل بعض نسخ التعديل الاحتياطية، لكن الصور الظاهرة في البطاقات انتقلت سليمة.'));
 }
 
-
-/* ===== إدارة أسماء الطالبات (إضافة / تعديل / حذف / ترتيب / لصق) ===== */
-/* وضع الإضافة فقط: شؤون الطلبة تضيف أسماء جديدة ولا تعدّل أو تحذف أو تعيد ترتيب الموجودات. غيّريها إلى false لإتاحة كل الصلاحيات */
-const AFF_ADD_ONLY = true;
-const arNorm = n => String(n).replace(/[ً-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
-const arCmp = (a, b) => arNorm(a).localeCompare(arNorm(b), 'ar');
-const isSortedAr = l => { for(let i = 1; i < l.length; i++) if(arCmp(l[i-1], l[i]) > 0) return false; return true; };
-// mapping[الفهرس الجديد] = الفهرس القديم (أو -1 لطالبة جديدة). يعيد ربط السجلات والصور ونسخها بأسماء الطالبات.
-async function affRosterChange(expected, newStudents, mapping, note){
-  const P = DB_PREFIX, name = secName();
-  setStatus('⏳ جارٍ الحفظ...', '#FFD37A');
-  try{
-    const S = (await db.ref(P + name).once('value')).val() || {};
-    const cur = toArr(S.students);
-    if(cur.length !== expected.length || cur.some((n, i) => arNorm(n) !== arNorm(expected[i]))){ alert('تغيّرت قائمة الشعبة من جهاز آخر. حدّثي الصفحة وأعيدي المحاولة.'); setStatus('⚠️ أُلغي التعديل', '#FFB3B3'); return false; }
-    const aux = {}; for(const node of ['photo_src', 'photo_backup', 'photo_backup_flag']) aux[node] = (await db.ref(P + node + '/' + name).once('value')).val() || {};
-    const inv = {}; mapping.forEach((oi, ni) => { if(oi >= 0) inv[oi] = ni; });
-    const defRow = () => ({ attend: 'present', lateMinutes: '', violations: [], appStatus: 'done', participationSymbols: '', actionTaken: 'بدون إجراء' });
-    const core = {};
-    core[P + name + '/students'] = newStudents.length ? newStudents : null;
-    const ph = S.photos || {}, maxN = Math.max(cur.length, newStudents.length);
-    for(let i = 0; i < maxN; i++) core[P + name + '/photos/' + i] = null;
-    mapping.forEach((oi, ni) => { if(oi >= 0 && ph[oi]) core[P + name + '/photos/' + ni] = ph[oi]; });
-    const hid = toArr(S.hiddenCards).filter(n => newStudents.includes(n)); core[P + name + '/hiddenCards'] = hid.length ? hid : null;
-    Object.keys(S.records || {}).forEach(k => { const rec = S.records[k]; if(!rec || typeof rec !== 'object') return; const rows = toArrIdxLocal(rec.rows); core[P + name + '/records/' + k + '/rows'] = newStudents.length ? mapping.map(oi => (oi >= 0 && rows[oi]) ? rows[oi] : defRow()) : null; });
-    Object.keys(aux).forEach(node => { Object.keys(aux[node]).forEach(k => { core[P + node + '/' + name + '/' + k] = null; }); Object.keys(aux[node]).forEach(k => { const i = parseInt(k, 10); if(!isNaN(i) && inv[i] !== undefined && aux[node][k] != null) core[P + node + '/' + name + '/' + inv[i]] = aux[node][k]; }); });
-    await updateChunked(core, 4000000);
-    live.sel = null; setStatus('✅ ' + (note || 'تم الحفظ'), '#BFF0CF'); return true;
-  }catch(e){ console.error(e); alert('تعذّر الحفظ، تأكدي من الإنترنت وأعيدي المحاولة.'); setStatus('⚠️ تعذّر الحفظ', '#FFB3B3'); return false; }
-}
-async function affAddStudent(){
-  const n = (prompt('اسم الطالبة الجديدة (الاسم الكامل):') || '').trim(); if(!n) return;
-  const L = (live.students || []).slice();
-  if(L.some(x => arNorm(x) === arNorm(n))){ alert('هذا الاسم موجود مسبقًا في الشعبة.'); return; }
-  if(AFF_ADD_ONLY || !L.length || !isSortedAr(L)){ trackWrite(db.ref(secPath() + '/students/' + L.length).set(n)); return; }
-  let pos = L.findIndex(x => arCmp(x, n) > 0); if(pos < 0) pos = L.length;
-  const nl = L.slice(); nl.splice(pos, 0, n);
-  await affRosterChange(L, nl, nl.map((_, i) => i < pos ? i : (i === pos ? -1 : i - 1)), `أُضيفت «${n}» برقم ${pos + 1} حسب الترتيب الأبجدي`);
-}
-async function affSortAlpha(){
-  const L = (live.students || []).slice(); if(L.length < 2) return;
-  if(!confirm('ترتيب أسماء الشعبة أبجديًا؟ ستنتقل سجلات كل طالبة وصورها معها.')) return;
-  const order = L.map((x, i) => i).sort((a, b) => arCmp(L[a], L[b]));
-  await affRosterChange(L, order.map(i => L[i]), order, 'تم الترتيب الأبجدي');
-}
-async function affMove(i, d){
-  const L = (live.students || []).slice(), j = i + d; if(j < 0 || j >= L.length) return;
-  const order = L.map((_, x) => x); [order[i], order[j]] = [order[j], order[i]];
-  await affRosterChange(L, order.map(x => L[x]), order);
-}
-async function affDeleteStudent(i){
-  const L = (live.students || []).slice();
-  if(!confirm(`حذف «${L[i]}» نهائيًا؟\nسيُحذف معها كل سجلاتها في دفتر المتابعة (حضور ومخالفات ومشاركة ودرجات) وصورتها. لا يمكن التراجع.`)) return;
-  await affRosterChange(L, L.filter((_, x) => x !== i), L.map((_, x) => x).filter(x => x !== i), 'تم حذف الطالبة');
-}
-async function affRename(i, inp){
-  const L = live.students || [], old = L[i], v = inp.value.trim();
-  if(!v){ inp.value = old; return; }
-  if(v === old) return;
-  if(L.some((x, k) => k !== i && arNorm(x) === arNorm(v))){ alert('هذا الاسم موجود مسبقًا.'); inp.value = old; return; }
-  trackWrite(db.ref(secPath() + '/students/' + i).set(v));
-  basket.forEach(b => { if(b.gradeId === currentGradeId && b.section === currentSection && b.name === old) b.name = v; }); saveBasket();
-}
-function affOpenPaste(){
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:12px; direction:rtl; font-family:inherit;';
-  ov.innerHTML = `<div style="background:#fff; border-radius:16px; padding:18px; max-width:460px; width:100%; max-height:96vh; overflow:auto;">
-    <div style="font-weight:800; color:#8A1C30; font-size:17px; text-align:center;">📋 لصق أسماء الطالبات</div>
-    <div style="font-size:12.5px; color:#666; margin:6px 0;">ألصقي الأسماء من إكسل أو وورد، اسم في كل سطر.</div>
-    <textarea id="pnTxt" rows="10" style="width:100%; font-family:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px;"></textarea>
-    <select id="pnMode" style="width:100%; padding:8px; margin-top:8px; border:1px solid var(--line); border-radius:8px; font-family:inherit;">
-      <option value="add">إضافة للموجودات في آخر القائمة (تجاهل المكرر)</option>
-      ${AFF_ADD_ONLY ? '' : '<option value="rep">استبدال القائمة بالكامل (من لم يُكتب اسمها تُحذف مع سجلاتها)</option>'}</select>
-    <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;"><button class="btn btn-primary" id="pnOk">تطبيق</button><button class="btn btn-outline" id="pnNo">إلغاء</button></div></div>`;
-  document.body.appendChild(ov);
-  ov.querySelector('#pnNo').onclick = () => ov.remove();
-  ov.querySelector('#pnOk').onclick = async () => {
-    const seen = new Set(), names = ov.querySelector('#pnTxt').value.split('\n').map(x => x.trim()).filter(Boolean).filter(n => { const k = arNorm(n); if(seen.has(k)) return false; seen.add(k); return true; });
-    const mode = ov.querySelector('#pnMode').value; if(!names.length) return; ov.remove();
-    const L = (live.students || []).slice();
-    if(mode === 'add'){
-      const have = new Set(L.map(arNorm)), add = names.filter(n => !have.has(arNorm(n))); if(!add.length){ alert('كل الأسماء موجودة مسبقًا.'); return; }
-      const upd = {}; add.forEach((n, i) => { upd['students/' + (L.length + i)] = n; }); trackWrite(db.ref(secPath()).update(upd)); return;
-    }
-    const oldIdx = new Map(L.map((n, i) => [arNorm(n), i])), mapping = names.map(n => oldIdx.has(arNorm(n)) ? oldIdx.get(arNorm(n)) : -1);
-    const removed = L.filter((n, i) => !mapping.includes(i));
-    if(removed.length && !confirm(`سيتم حذف ${removed.length} طالبة مع كل سجلاتهن:\n${removed.slice(0, 8).join('، ')}${removed.length > 8 ? '…' : ''}\n\nمتابعة؟`)) return;
-    await affRosterChange(L, names, mapping, 'تم استبدال القائمة');
-  };
-}
-
 /* ===== تنظيف المساحة بعد الطباعة ===== */
 async function affCleanup(){
   const st = live.students || [];
@@ -1023,7 +928,6 @@ function affRemovePhoto(idx){
 window.addEventListener('beforeunload', e => { if(pending > 0){ e.preventDefault(); e.returnValue = ''; } });
 ['affLogoImg','affMainLogoImg'].forEach(id => { document.getElementById(id).src = getSchoolLogo(); });
 document.getElementById('affSection').onchange = e => { currentSection = e.target.value; watchSection(); };
-if(AFF_ADD_ONLY){ const b = document.getElementById('affSortBtn'); if(b) b.style.display = 'none'; }
 fillSections(); renderAffNav(); watchSection(); renderBasket(); setStatus('جاهزة', '#FFD37A');
 </script>
 </body>
